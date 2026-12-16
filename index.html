@@ -6,12 +6,20 @@
     <meta name="color-scheme" content="light dark" />
     <link rel="icon" href="data:," />
     <title>Dashboard de Alocações 3ZX</title>
+    <script>
+      (function () {
+        var saved = null;
+        try { saved = localStorage.getItem("tema"); } catch (e) {}
+        var dark = saved ? saved === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches;
+        document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+      })();
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
     <style>
       :root {
-        color-scheme: light dark;
+        color-scheme: light;
         --navy: #1d2a7a;
         --sky: #4da3dd;
         --bg: #f4f6f9;
@@ -28,23 +36,22 @@
         --shadow: 0 1px 2px rgba(23,35,59,.04), 0 10px 28px -22px rgba(23,35,59,.28);
         --radius: 16px;
       }
-      @media (prefers-color-scheme: dark) {
-        :root {
-          --navy: #93b8f5;
-          --sky: #5db3e8;
-          --bg: #0c1220;
-          --surface: #131c2e;
-          --surface-2: #101828;
-          --ink: #e8eef7;
-          --muted: #9db0c9;
-          --faint: #7286a3;
-          --line: #22314d;
-          --track: #1b2942;
-          --green: #3ec98c;
-          --amber: #eda93c;
-          --red: #f07171;
-          --shadow: 0 1px 2px rgba(0,0,0,.3), 0 12px 30px -22px rgba(0,0,0,.8);
-        }
+      :root[data-theme="dark"] {
+        color-scheme: dark;
+        --navy: #93b8f5;
+        --sky: #5db3e8;
+        --bg: #0c1220;
+        --surface: #131c2e;
+        --surface-2: #101828;
+        --ink: #e8eef7;
+        --muted: #9db0c9;
+        --faint: #7286a3;
+        --line: #22314d;
+        --track: #1b2942;
+        --green: #3ec98c;
+        --amber: #eda93c;
+        --red: #f07171;
+        --shadow: 0 1px 2px rgba(0,0,0,.3), 0 12px 30px -22px rgba(0,0,0,.8);
       }
       * { box-sizing: border-box; }
       body {
@@ -80,6 +87,17 @@
       .sync { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
       .sync .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); }
       .mock { color: var(--faint); border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 600; }
+      .mock.live { color: var(--green); border-color: currentColor; }
+      .theme-toggle {
+        display: inline-flex; align-items: center; justify-content: center;
+        width: 32px; height: 32px; padding: 0; border-radius: 999px;
+        border: 1px solid var(--line); background: var(--surface); color: var(--muted);
+      }
+      .theme-toggle:hover { color: var(--ink); border-color: var(--sky); }
+      .theme-toggle svg { width: 16px; height: 16px; }
+      .theme-toggle .icon-sun { display: none; }
+      :root[data-theme="dark"] .theme-toggle .icon-sun { display: block; }
+      :root[data-theme="dark"] .theme-toggle .icon-moon { display: none; }
 
       /* KPIs */
       .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
@@ -145,13 +163,13 @@
       .type-bar .tb-total { font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }
       .type-bar .tb-track { display: flex; height: 14px; border-radius: 999px; overflow: hidden; background: var(--track); }
       .type-bar .seg-ready { background: var(--navy); }
-      @media (prefers-color-scheme: dark) { .type-bar .seg-ready { background: #4a72c4; } }
+      :root[data-theme="dark"] .type-bar .seg-ready { background: #4a72c4; }
       .type-bar .seg-pending { background: var(--amber); }
       .type-bar .tb-sub { margin-top: 7px; font-size: 12.5px; color: var(--muted); }
 
       /* Filters */
       .filters {
-        display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+        display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
         margin: 28px 0 14px;
       }
       .filters h2 { margin: 0 6px 0 0; font-size: 17px; font-weight: 700; letter-spacing: -.01em; }
@@ -162,18 +180,22 @@
         font-weight: 600; font-size: 13.5px; color: var(--muted); min-height: 2rem;
       }
       .segmented button[aria-pressed="true"] { background: var(--navy); color: #fff; }
-      @media (prefers-color-scheme: dark) { .segmented button[aria-pressed="true"] { background: #2b4a8f; } }
+      :root[data-theme="dark"] .segmented button[aria-pressed="true"] { background: #2b4a8f; }
       .search {
         display: flex; align-items: center; gap: 8px; background: var(--surface);
-        border: 1px solid var(--line); border-radius: 10px; padding: 0 12px; flex: 0 1 230px;
+        border: 1px solid var(--line); border-radius: 10px; padding: 0 12px; flex: 0 1 190px;
       }
       .search svg { width: 16px; height: 16px; color: var(--faint); flex: none; }
       .search input { border: 0; background: transparent; width: 100%; padding: 9px 0; outline: none; font-size: 14px; min-width: 0; }
       .search input::placeholder { color: var(--faint); }
-      select {
+      select, .date-range input {
         border: 1px solid var(--line); background: var(--surface); border-radius: 10px;
         padding: 8px 10px; font-size: 13.5px; font-weight: 500; min-height: 2.35rem;
       }
+      .date-range { display: inline-flex; align-items: center; gap: 6px; color: var(--faint); font-size: 12px; font-weight: 600; }
+      .date-range label { display: inline-flex; align-items: center; gap: 6px; }
+      .date-range input { color: var(--ink); font-size: 13px; padding: 7px 9px; }
+      .date-range .date-sep { color: var(--faint); }
 
       /* Table */
       .table-card { overflow: hidden; }
@@ -251,7 +273,7 @@
       .empty { padding: 48px 20px; text-align: center; color: var(--muted); }
       .empty p { margin: 0 0 4px; font-size: 16px; font-weight: 700; color: var(--ink); }
       .empty button { margin-top: 14px; border: 0; background: var(--navy); color: #fff; font-weight: 700; border-radius: 10px; padding: 9px 18px; }
-      @media (prefers-color-scheme: dark) { .empty button { background: #2b4a8f; } }
+      :root[data-theme="dark"] .empty button { background: #2b4a8f; }
 
       footer.note { margin-top: 18px; color: var(--faint); font-size: 12.5px; text-align: center; }
 
@@ -291,6 +313,9 @@
         .segmented button { flex: 1; }
         .search { flex: 1 1 100%; order: 4; }
         select { flex: 1; min-width: 0; }
+        .date-range { width: 100%; }
+        .date-range label { flex: 1; min-width: 0; }
+        .date-range input { flex: 1; min-width: 0; }
         .row-main { padding-left: 16px; padding-right: 16px; }
         .detail { padding: 16px; }
         .detail-grid { grid-template-columns: 1fr; gap: 18px; }
@@ -311,7 +336,11 @@
         <h1>Alocações</h1>
         <div class="top-right">
           <span class="sync" id="sync" aria-live="polite"></span>
-          <span class="mock">Mock</span>
+          <span class="mock live" id="source">gRPC · ao vivo</span>
+          <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Alternar tema">
+            <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+            <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+          </button>
         </div>
       </div>
     </header>
@@ -320,7 +349,7 @@
       <section class="kpis" id="kpis" aria-label="Resumo"></section>
       <section class="charts" aria-label="Gráficos">
         <div class="card chart-card">
-          <h2 class="card-title">Saúde das alocações</h2>
+          <h2 class="card-title">SLA</h2>
           <div class="chart-body" id="chart-donut"></div>
         </div>
         <div class="card chart-card">
@@ -341,6 +370,11 @@
         <h2>Cargas</h2>
         <span class="result-count" id="result-count"></span>
         <div class="segmented" id="type-tabs" role="group" aria-label="Tipo de carga"></div>
+        <span class="date-range" role="group" aria-label="Período">
+          <label>De <input type="date" id="date-from" aria-label="Data inicial" /></label>
+          <span class="date-sep" aria-hidden="true">–</span>
+          <label>Até <input type="date" id="date-to" aria-label="Data final" /></label>
+        </span>
         <select id="status" aria-label="Status">
           <option value="all">Todos os status</option>
           <option value="pending">Com pendência</option>
@@ -348,7 +382,7 @@
           <option value="no-vehicle">Sem veículo</option>
           <option value="driver">Motorista faltante</option>
           <option value="partial">Falta 1 motorista</option>
-          <option value="ready">Prontas</option>
+          <option value="ready">Alocadas</option>
         </select>
         <label class="search">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
@@ -376,32 +410,12 @@
     <script>
       "use strict";
 
-      /* Dados fictícios. etaH = horas a partir de agora. */
-      var NOW = Date.now();
+      /* Dados vindos do gateway HTTP -> gRPC (alocacao.v1). */
       var H = 3600000;
-
-      var LOADS = [
-        { id: "TRV-88412", etaH: -1.2, transit: 26,   origin: ["SP01", "Cajamar/SP"],            dests: [["PR02", "Curitiba/PR"], ["SC01", "Florianópolis/SC"]], vehicle: null,                                  drivers: ["Rafael M."] },
-        { id: "TRV-88418", etaH: 2.4,  transit: 6.5,  origin: ["SP02", "Guarulhos/SP"],          dests: [["SP05", "Campinas/SP"]],                               vehicle: { plate: "FJK4E21", type: "Truck" },   drivers: [] },
-        { id: "TRV-88425", etaH: 4,    transit: 18,   origin: ["MG01", "Betim/MG"],              dests: [["RJ01", "Rio de Janeiro/RJ"], ["ES01", "Vitória/ES"]], vehicle: { plate: "QPA7B33", type: "Carreta" }, drivers: ["Diego S.", "Marcos T."] },
-        { id: "TRV-88431", etaH: 6.5,  transit: 42,   origin: ["SP01", "Cajamar/SP"],            dests: [["BA01", "Salvador/BA"]],                               vehicle: null,                                  drivers: ["André L.", "Felipe R."] },
-        { id: "TRV-88437", etaH: 9,    transit: 8,    origin: ["SP05", "Campinas/SP"],           dests: [["SP09", "São José dos Campos/SP"]],                    vehicle: { plate: "GHM2C87", type: "VUC" },     drivers: ["Paulo H."] },
-        { id: "TRV-88444", etaH: 12.5, transit: 14.5, origin: ["PR02", "Curitiba/PR"],           dests: [["RS01", "Porto Alegre/RS"], ["RS03", "Pelotas/RS"]],   vehicle: { plate: "RST9D14", type: "Truck" },   drivers: ["Bruno A."] },
-        { id: "TRV-88452", etaH: 18,   transit: 132,  origin: ["SP01", "Cajamar/SP"],            dests: [["AM01", "Manaus/AM"]],                                 vehicle: { plate: "KLM5F60", type: "Carreta" }, drivers: ["Carlos E."] },
-        { id: "TRV-88460", etaH: 24,   transit: 10,   origin: ["SP02", "Guarulhos/SP"],          dests: [["SP11", "Bauru/SP"], ["SP12", "Marília/SP"]],          vehicle: null,                                  drivers: [] },
-        { id: "TRV-88471", etaH: 31,   transit: 58,   origin: ["MG01", "Betim/MG"],              dests: [["CE01", "Fortaleza/CE"], ["RN01", "Natal/RN"]],        vehicle: { plate: "WXY3G45", type: "Carreta" }, drivers: ["João P.", "Lucas V."] },
-        { id: "TRV-88479", etaH: 34,   transit: 11,   origin: ["RJ01", "Rio de Janeiro/RJ"],     dests: [["MG03", "Juiz de Fora/MG"], ["MG01", "Betim/MG"]],     vehicle: { plate: "BCD8H19", type: "Truck" },   drivers: ["Tiago N.", "Rodrigo F."] },
-        { id: "TRV-88486", etaH: 39,   transit: 4,    origin: ["RJ01", "Rio de Janeiro/RJ"],     dests: [["RJ04", "Campos dos Goytacazes/RJ"]],                  vehicle: { plate: "EFG6J72", type: "VUC" },     drivers: ["Sérgio D."] },
-        { id: "TRV-88493", etaH: 47,   transit: 96,   origin: ["SP01", "Cajamar/SP"],            dests: [["PA01", "Belém/PA"]],                                  vehicle: { plate: "HIJ1K38", type: "Carreta" }, drivers: ["Fernando B."] },
-        { id: "TRV-88501", etaH: 55,   transit: 22,   origin: ["PR02", "Curitiba/PR"],           dests: [["SP03", "São Paulo/SP"], ["SP02", "Guarulhos/SP"]],    vehicle: null,                                  drivers: ["Gustavo R."] },
-        { id: "TRV-88508", etaH: 68,   transit: 9.5,  origin: ["SP05", "Campinas/SP"],           dests: [["SP14", "Ribeirão Preto/SP"]],                         vehicle: { plate: "LMN4L56", type: "Truck" },   drivers: [] },
-        { id: "TRV-88515", etaH: 79,   transit: 36,   origin: ["SP02", "Guarulhos/SP"],          dests: [["DF01", "Brasília/DF"], ["GO01", "Goiânia/GO"]],       vehicle: { plate: "OPQ7M93", type: "Carreta" }, drivers: ["Vinícius C.", "Alan J."] },
-        { id: "TRV-88522", etaH: 92,   transit: 128,  origin: ["SP01", "Cajamar/SP"],            dests: [["RO01", "Porto Velho/RO"]],                            vehicle: { plate: "UVW2N27", type: "Carreta" }, drivers: ["Márcio G."] },
-        { id: "TRV-88530", etaH: 108,  transit: 16,   origin: ["MG01", "Betim/MG"],              dests: [["SP03", "São Paulo/SP"]],                              vehicle: null,                                  drivers: ["Eduardo M.", "Renan P."] },
-        { id: "TRV-88537", etaH: 126,  transit: 7,    origin: ["PR02", "Curitiba/PR"],           dests: [["SC03", "Joinville/SC"], ["SC04", "Blumenau/SC"]],     vehicle: { plate: "XYZ5P81", type: "Truck" },   drivers: ["Henrique O."] },
-        { id: "TRV-88544", etaH: 148,  transit: 74,   origin: ["SP01", "Cajamar/SP"],            dests: [["PE01", "Recife/PE"], ["PB01", "João Pessoa/PB"]],     vehicle: { plate: "ABC9Q64", type: "Carreta" }, drivers: [] },
-        { id: "TRV-88551", etaH: 160,  transit: 12,   origin: ["RJ01", "Rio de Janeiro/RJ"],     dests: [["MG02", "Belo Horizonte/MG"]],                         vehicle: { plate: "DEF3R15", type: "Truck" },   drivers: ["Caio W.", "Igor Z."] }
-      ];
+      var LOADS = [];
+      var DAYS = [];
+      var META = null;
+      var TZ = "America/Sao_Paulo";
 
       function isExpress(l) { return l.transit > 10 && l.transit < 128; }
       function requiredDrivers(l) { return isExpress(l) ? 2 : 1; }
@@ -411,7 +425,7 @@
 
       function statusOf(l) {
         var noVehicle = !l.vehicle, missing = missingDrivers(l);
-        if (!noVehicle && missing === 0) return { cls: "status-ready", label: "Pronta" };
+        if (!noVehicle && missing === 0) return { cls: "status-ready", label: "Alocada" };
         if (noVehicle && missing > 0) return { cls: "status-missing", label: "Sem veículo e motorista" };
         if (noVehicle) return { cls: "status-missing", label: "Sem veículo" };
         if (l.drivers.length === 0) return { cls: "status-missing", label: requiredDrivers(l) > 1 ? "Sem motoristas" : "Sem motorista" };
@@ -426,11 +440,20 @@
         check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>'
       };
 
-      var fmtDay = new Intl.DateTimeFormat("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit" });
-      var fmtTime = new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit" });
-      var fmtFull = new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "2-digit", month: "long", hour: "2-digit", minute: "2-digit" });
+      var fmtDay = new Intl.DateTimeFormat("pt-BR", { timeZone: TZ, weekday: "short", day: "2-digit", month: "2-digit" });
+      var fmtTime = new Intl.DateTimeFormat("pt-BR", { timeZone: TZ, hour: "2-digit", minute: "2-digit" });
+      var fmtFull = new Intl.DateTimeFormat("pt-BR", { timeZone: TZ, weekday: "long", day: "2-digit", month: "long", hour: "2-digit", minute: "2-digit" });
 
-      function etaDate(l) { return new Date(NOW + l.etaH * H); }
+      function etaDate(l) {
+        if (l.etaCollection) {
+          var parsed = new Date(l.etaCollection);
+          if (!isNaN(parsed.getTime())) return parsed;
+        }
+        return new Date(Date.now() + (l.etaH || 0) * H);
+      }
+      function refreshEtas() {
+        LOADS.forEach(function (l) { l.etaH = (etaDate(l).getTime() - Date.now()) / H; });
+      }
       function fmtEta(l) { var d = etaDate(l); return fmtDay.format(d).replace(".", "") + " · " + fmtTime.format(d); }
       function fmtRelative(l) {
         var mins = Math.round(Math.abs(l.etaH) * 60);
@@ -453,37 +476,58 @@
       function normalize(s) { return String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, ""); }
       function pct(n, total) { return total ? Math.round(n / total * 100) : 0; }
 
-      var counts = {
-        total: LOADS.length,
-        express: LOADS.filter(isExpress).length,
-        normal: LOADS.filter(function (l) { return !isExpress(l); }).length,
-        ready: LOADS.filter(isReady).length,
-        pending: LOADS.filter(function (l) { return !isReady(l); }).length,
-        critical: LOADS.filter(isCritical).length,
-        noVehicle: LOADS.filter(function (l) { return !l.vehicle; }).length,
-        noDriver: LOADS.filter(function (l) { return l.drivers.length === 0; }).length,
-        partial: LOADS.filter(function (l) { return l.drivers.length > 0 && missingDrivers(l) > 0; }).length,
-        driverSlots: LOADS.reduce(function (a, l) { return a + missingDrivers(l); }, 0)
-      };
-      counts.pendingCalm = counts.pending - counts.critical;
+      var counts = {};
+      function computeCounts() {
+        counts.total = LOADS.length;
+        counts.express = LOADS.filter(isExpress).length;
+        counts.normal = LOADS.filter(function (l) { return !isExpress(l); }).length;
+        counts.ready = LOADS.filter(isReady).length;
+        counts.pending = LOADS.filter(function (l) { return !isReady(l); }).length;
+        counts.critical = LOADS.filter(isCritical).length;
+        counts.noVehicle = LOADS.filter(function (l) { return !l.vehicle; }).length;
+        counts.noDriver = LOADS.filter(function (l) { return l.drivers.length === 0; }).length;
+        counts.partial = LOADS.filter(function (l) { return l.drivers.length > 0 && missingDrivers(l) > 0; }).length;
+        counts.driverSlots = LOADS.reduce(function (a, l) { return a + missingDrivers(l); }, 0);
+        counts.pendingCalm = counts.pending - counts.critical;
+        return counts;
+      }
 
-      var state = { type: "all", status: "all", sort: "eta-asc", query: "" };
+      var state = { type: "all", status: "all", sort: "eta-asc", query: "", startDate: "", endDate: "", loading: true, error: "" };
       var expanded = {};
 
       /* ---------- Header / sync ---------- */
+      function fmtAgo(iso) {
+        if (!iso) return "";
+        var t = new Date(iso).getTime();
+        if (isNaN(t)) return "";
+        var mins = Math.max(0, Math.round((Date.now() - t) / 60000));
+        if (mins < 1) return "agora";
+        if (mins < 60) return "há " + mins + " min";
+        var h = Math.floor(mins / 60), d = Math.floor(h / 24);
+        if (d > 0) return "há " + d + "d " + (h % 24) + "h";
+        return "há " + h + "h";
+      }
       function renderSync() {
-        var since = new Date().getMinutes() % 15;
-        document.getElementById("sync").innerHTML =
-          '<span class="dot" aria-hidden="true"></span>Atualizado há ' + since + " min";
+        var el = document.getElementById("sync");
+        var dot = '<span class="dot" aria-hidden="true"></span>';
+        el.title = "";
+        if (state.loading) { el.innerHTML = dot + "Atualizando..."; return; }
+        if (state.error) { el.innerHTML = dot + "Falha na coleta"; return; }
+        var ago = META ? fmtAgo(META.lastSuccessAt) : "";
+        el.innerHTML = dot + (ago ? "Atualizado " + ago : "Sem coleta registrada");
+        if (META && META.nextRunAt) {
+          var nextMin = Math.round((new Date(META.nextRunAt).getTime() - Date.now()) / 60000);
+          el.title = nextMin > 0 ? "Próxima coleta em " + nextMin + " min" : "Próxima coleta em instantes";
+        }
       }
       renderSync();
-      setInterval(renderSync, 30000);
+      setInterval(function () { refreshEtas(); renderSync(); }, 30000);
 
       /* ---------- KPIs ---------- */
       function renderKpis() {
         var kpis = [
-          { filter: "all", dot: "var(--sky)", label: "Cargas da semana", num: counts.total, sub: counts.express + " expressas · " + counts.normal + " normais" },
-          { filter: "ready", dot: "var(--green)", label: "Prontas", num: counts.ready, sub: pct(counts.ready, counts.total) + "% do total" },
+          { filter: "all", dot: "var(--sky)", label: "Cargas do período", num: counts.total, sub: counts.express + " expressas · " + counts.normal + " normais" },
+          { filter: "ready", dot: "var(--green)", label: "Alocadas", num: counts.ready, sub: pct(counts.ready, counts.total) + "% do total" },
           { filter: "pending", dot: "var(--amber)", label: "Com pendência", num: counts.pending, sub: counts.driverSlots + " vagas de motorista" },
           { filter: "critical", dot: "var(--red)", label: "Críticas ≤12h", num: counts.critical, sub: "coleta próxima, alocação incompleta" }
         ];
@@ -499,7 +543,7 @@
       function renderDonut() {
         var r = 52, c = 2 * Math.PI * r;
         var segs = [
-          { label: "Prontas", n: counts.ready, color: "var(--green)", filter: "ready" },
+          { label: "Alocadas", n: counts.ready, color: "var(--green)", filter: "ready" },
           { label: "Pendentes", n: counts.pendingCalm, color: "var(--amber)", filter: "pending" },
           { label: "Críticas ≤12h", n: counts.critical, color: "var(--red)", filter: "critical" }
         ];
@@ -513,10 +557,10 @@
         });
         document.getElementById("chart-donut").innerHTML =
           '<div class="donut-flex"><div class="donut-wrap">' +
-            '<svg viewBox="0 0 124 124" role="img" aria-label="' + counts.ready + " de " + counts.total + ' cargas prontas">' +
+            '<svg viewBox="0 0 124 124" role="img" aria-label="' + counts.ready + " de " + counts.total + ' cargas alocadas">' +
               '<circle cx="62" cy="62" r="' + r + '" fill="none" stroke="var(--track)" stroke-width="15"/>' + circles +
             "</svg>" +
-            '<div class="donut-center"><strong>' + pct(counts.ready, counts.total) + '%</strong><span>prontas</span></div>' +
+            '<div class="donut-center"><strong>' + pct(counts.ready, counts.total) + '%</strong><span>alocadas</span></div>' +
           '</div><div class="legend">' +
             segs.map(function (s) {
               return '<button type="button" data-status-filter="' + s.filter + '">' +
@@ -559,12 +603,12 @@
             var hReady = b.ready / max * maxH, hPending = b.pending / max * maxH;
             return '<div class="vbar"><span class="v-num">' + b.total + "</span>" +
               '<span class="v-col" style="height:' + Math.max(4, hReady + hPending) + 'px" role="img" aria-label="' +
-                esc(b.label) + ": " + b.ready + " prontas, " + b.pending + ' pendentes">' +
+                esc(b.label) + ": " + b.ready + " alocadas, " + b.pending + ' pendentes">' +
                 '<span class="seg-ready" style="display:block;height:' + hReady + 'px"></span>' +
                 '<span class="seg-pending" style="display:block;height:' + hPending + 'px"></span>' +
               '</span><span class="v-label">' + esc(b.label) + "</span></div>";
           }).join("") + "</div>" +
-          '<div class="mini-legend"><span><span class="dot" style="background:var(--sky)"></span>Prontas</span>' +
+          '<div class="mini-legend"><span><span class="dot" style="background:var(--sky)"></span>Alocadas</span>' +
           '<span><span class="dot" style="background:var(--amber)"></span>Pendentes</span></div>';
       }
 
@@ -579,15 +623,30 @@
           return '<div class="type-bar"><div class="tb-top">' +
               '<span class="tb-name">' + (g.icon ? ICONS.bolt : "") + esc(g.name) + "</span>" +
               '<span class="tb-total">' + g.list.length + "</span></div>" +
-            '<div class="tb-track" role="img" aria-label="' + esc(g.name) + ": " + ready + " prontas, " + pending + ' pendentes">' +
+            '<div class="tb-track" role="img" aria-label="' + esc(g.name) + ": " + ready + " alocadas, " + pending + ' pendentes">' +
               '<span class="seg-ready" style="width:' + pct(ready, g.list.length) + '%"></span>' +
               '<span class="seg-pending" style="width:' + pct(pending, g.list.length) + '%"></span>' +
             "</div>" +
-            '<div class="tb-sub">' + ready + " prontas · " + pending + " pendentes · " + g.note + "</div></div>";
+            '<div class="tb-sub">' + ready + " alocadas · " + pending + " pendentes · " + g.note + "</div></div>";
         }).join("") + "</div>";
       }
 
       /* ---------- Filtros / lista ---------- */
+      function renderRange() {
+        var from = document.getElementById("date-from");
+        var to = document.getElementById("date-to");
+        var dates = DAYS.map(function (d) { return d.date; }).sort();
+        var min = dates[0] || "", max = dates[dates.length - 1] || "";
+        [from, to].forEach(function (input) {
+          input.min = min;
+          input.max = max;
+          input.disabled = !dates.length;
+        });
+        if (state.startDate) from.value = state.startDate;
+        if (state.endDate) to.value = state.endDate;
+        from.title = min ? "Período disponível: " + min + " a " + max : "";
+        to.title = from.title;
+      }
       function renderTabs() {
         var tabs = [
           { key: "all", label: "Todas" },
@@ -613,7 +672,7 @@
       }
       function matchesQuery(l) {
         if (!state.query) return true;
-        var hay = [l.id, l.origin[0], l.origin[1],
+        var hay = [l.id, l.serviceName || "", l.carrierName || "", l.origin[0], l.origin[1],
           l.vehicle ? l.vehicle.plate : "", l.vehicle ? l.vehicle.type : ""]
           .concat(l.dests.reduce(function (a, d) { return a.concat(d); }, []))
           .concat(l.drivers).join(" ");
@@ -636,6 +695,9 @@
         return list;
       }
 
+      function placeName(pair) {
+        return [pair[0], pair[1]].filter(Boolean).join(" ");
+      }
       function vehicleHtml(l) {
         if (!l.vehicle) return '<span class="missing-txt"><span class="dot"></span>Sem veículo</span>';
         return '<span class="plate">' + esc(l.vehicle.plate) + '</span><span class="v-type">' + esc(l.vehicle.type) + "</span>";
@@ -657,14 +719,17 @@
           .concat(l.dests.map(function (d, i) {
             return { code: d[0], city: d[1], role: l.dests.length > 1 ? "Destino " + (i + 1) + " de " + l.dests.length : "Destino" };
           }));
-        var since = new Date().getMinutes() % 15;
         return '<div class="detail"><div class="detail-grid">' +
-          "<div><h3>Rota</h3><ul class=\"stops\">" + stops.map(function (s) {
-            return '<li><span class="pin"></span><span><span class="stop-name">' + esc(s.code) + " · " + esc(s.city) +
-              '</span><br /><span class="stop-role">' + esc(s.role) + "</span></span></li>";
+          "<div><h3>Rota</h3><ul class=\"stops\">" + stops.map(function (s, i) {
+            var route = l.routeSteps && l.routeSteps[i];
+            var schedule = route ? " · ETA " + route.eta + " / ETD " + route.etd : "";
+            return '<li><span class="pin"></span><span><span class="stop-name">' + esc(s.code) +
+              (s.city ? " · " + esc(s.city) : "") +
+              '</span><br /><span class="stop-role">' + esc(s.role) + esc(schedule) + "</span></span></li>";
           }).join("") + "</ul></div>" +
           "<div><h3>Carga</h3><dl>" +
             "<dt>Travel ID</dt><dd class=\"mono\">" + esc(l.id) + "</dd>" +
+            (l.serviceName ? "<dt>Serviço</dt><dd class=\"mono\">" + esc(l.serviceName) + "</dd>" : "") +
             "<dt>Tipo</dt><dd>" + (isExpress(l) ? "Expressa" : "Normal") + "</dd>" +
             "<dt>Transit</dt><dd>" + fmtTransit(l.transit) + "</dd>" +
             "<dt>ETA coleta</dt><dd>" + esc(fmtFull.format(etaDate(l))) + "</dd>" +
@@ -673,7 +738,7 @@
             "<dt>Veículo</dt><dd>" + (l.vehicle ? esc(l.vehicle.plate) + " · " + esc(l.vehicle.type) : "Não alocado") + "</dd>" +
             "<dt>Motoristas</dt><dd>" + l.drivers.length + " de " + req + (l.drivers.length ? " · " + esc(l.drivers.join(", ")) : "") + "</dd>" +
             "<dt>Status</dt><dd>" + esc(statusOf(l).label) + "</dd>" +
-            "<dt>Última coleta</dt><dd>há " + since + " min</dd>" +
+            "<dt>Última atualização</dt><dd>" + (l.polledAt ? esc(fmtAgo(l.polledAt)) : "—") + "</dd>" +
           "</dl>" +
           '<button type="button" class="copy-btn" data-copy="' + esc(l.id) + '">' + ICONS.copy + "Copiar Travel ID</button>" +
           "</div></div></div>";
@@ -685,13 +750,13 @@
         var firstDest = l.dests[0], extra = l.dests.length - 1;
         return '<article class="row' + (open ? " open" : "") + '">' +
           '<button type="button" class="row-main" data-toggle="' + esc(l.id) + '" aria-expanded="' + open + '" aria-label="' +
-            esc(l.id + ", " + l.origin[1] + " para " + firstDest[1] + ", " + st.label) + '">' +
+            esc(l.id + ", " + placeName(l.origin) + " para " + placeName(firstDest) + ", " + st.label) + '">' +
             '<span class="cell-eta eta ' + etaCls + '"><span class="eta-when">' + esc(fmtEta(l)) + "</span>" +
               '<span class="eta-rel">' + esc(fmtRelative(l)) + "</span></span>" +
             '<span class="cell-route"><span class="route-line">' +
-              '<span class="place">' + esc(l.origin[0] + " " + l.origin[1]) + "</span>" +
+              '<span class="place">' + esc(placeName(l.origin)) + "</span>" +
               '<span class="arrow">' + ICONS.arrow + "</span>" +
-              '<span class="place">' + esc(firstDest[0] + " " + firstDest[1]) + "</span>" +
+              '<span class="place">' + esc(placeName(firstDest)) + "</span>" +
               (extra > 0 ? '<span class="dest-more">+' + extra + "</span>" : "") +
               '</span><span class="travel-id mono">' + esc(l.id) + "</span></span>" +
             '<span class="cell-meta">' +
@@ -708,35 +773,93 @@
       }
 
       function renderRows() {
+        var box = document.getElementById("rows");
+        if (state.loading) {
+          document.getElementById("result-count").textContent = "";
+          box.innerHTML = '<div class="empty"><p>Carregando cargas...</p><span>Consultando o serviço de alocações.</span></div>';
+          return;
+        }
+        if (state.error) {
+          document.getElementById("result-count").textContent = "";
+          box.innerHTML = '<div class="empty"><p>Não foi possível carregar</p><span>' + esc(state.error) +
+            '</span><br /><button type="button" id="retry">Tentar novamente</button></div>';
+          document.getElementById("retry").addEventListener("click", function () { loadDashboard(state.startDate, state.endDate); });
+          return;
+        }
         var list = visibleLoads();
         document.getElementById("result-count").textContent =
           list.length + (list.length === 1 ? " carga" : " cargas");
-        var box = document.getElementById("rows");
         if (!list.length) {
-          box.innerHTML = '<div class="empty"><p>Nenhuma carga</p><span>Ajuste os filtros.</span><br />' +
-            '<button type="button" id="clear-filters">Limpar filtros</button></div>';
-          document.getElementById("clear-filters").addEventListener("click", clearFilters);
+          box.innerHTML = '<div class="empty"><p>Nenhuma carga</p><span>' +
+            esc(LOADS.length ? "Ajuste os filtros." : "Nenhuma carga para este período.") + "</span>" +
+            (LOADS.length ? '<br /><button type="button" id="clear-filters">Limpar filtros</button>' : "") + "</div>";
+          if (LOADS.length) document.getElementById("clear-filters").addEventListener("click", clearFilters);
           return;
         }
         box.innerHTML = list.map(rowHtml).join("");
       }
 
       function render() {
+        refreshEtas();
+        computeCounts();
+        renderSync();
         renderKpis();
         renderDonut();
         renderPending();
         renderWindow();
         renderType();
         renderTabs();
+        renderRange();
         document.getElementById("status").value = state.status;
         renderRows();
       }
       function setStatus(s) { state.status = s; render(); }
       function clearFilters() {
-        state = { type: "all", status: "all", sort: "eta-asc", query: "" };
+        state = {
+          type: "all", status: "all", sort: "eta-asc", query: "",
+          startDate: state.startDate, endDate: state.endDate,
+          loading: state.loading, error: state.error
+        };
         document.getElementById("search").value = "";
         document.getElementById("sort").value = "eta-asc";
         render();
+      }
+
+      function loadDashboard(startDate, endDate, silent) {
+        if (!silent) {
+          if (startDate) state.startDate = startDate;
+          if (endDate) state.endDate = endDate;
+          state.loading = true;
+          state.error = "";
+          render();
+        }
+        var params = [];
+        if (startDate) params.push("start_date=" + encodeURIComponent(startDate));
+        if (endDate) params.push("end_date=" + encodeURIComponent(endDate));
+        var url = "/api/dashboard" + (params.length ? "?" + params.join("&") : "");
+        fetch(url, { cache: "no-store" })
+          .then(function (r) {
+            return r.json().catch(function () { return {}; }).then(function (body) {
+              if (!r.ok) throw new Error(body.error || ("HTTP " + r.status));
+              return body;
+            });
+          })
+          .then(function (body) {
+            LOADS = Array.isArray(body.loads) ? body.loads : [];
+            DAYS = Array.isArray(body.days) ? body.days : [];
+            META = body.status || null;
+            state.startDate = body.startDate || startDate || "";
+            state.endDate = body.endDate || endDate || "";
+            state.loading = false;
+            state.error = "";
+            render();
+          })
+          .catch(function (err) {
+            if (silent) { renderSync(); return; }
+            state.loading = false;
+            state.error = (err && err.message) ? err.message : "erro desconhecido";
+            render();
+          });
       }
 
       document.addEventListener("click", function (e) {
@@ -745,7 +868,39 @@
         var t = e.target.closest("[data-type]");
         if (t) { state.type = t.getAttribute("data-type"); render(); }
       });
+      var themeBtn = document.getElementById("theme-toggle");
+      function currentTheme() {
+        return document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+      }
+      function applyTheme(theme) {
+        var dark = theme === "dark";
+        document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+        themeBtn.setAttribute("aria-label", dark ? "Ativar tema claro" : "Ativar tema escuro");
+        themeBtn.setAttribute("aria-pressed", dark ? "true" : "false");
+        themeBtn.title = dark ? "Tema claro" : "Tema escuro";
+      }
+      applyTheme(currentTheme());
+      themeBtn.addEventListener("click", function () {
+        var next = currentTheme() === "dark" ? "light" : "dark";
+        applyTheme(next);
+        try { localStorage.setItem("tema", next); } catch (e) {}
+      });
       document.getElementById("status").addEventListener("change", function (e) { setStatus(e.target.value); });
+      function onRangeChange(e) {
+        var fromEl = document.getElementById("date-from");
+        var toEl = document.getElementById("date-to");
+        var from = fromEl.value, to = toEl.value;
+        if (!from && !to) { renderRange(); return; }
+        if (from && to && from > to) {
+          if (e.target === toEl) from = to; else to = from;
+          fromEl.value = from;
+          toEl.value = to;
+        }
+        if (from === state.startDate && to === state.endDate) return;
+        loadDashboard(from, to);
+      }
+      document.getElementById("date-from").addEventListener("change", onRangeChange);
+      document.getElementById("date-to").addEventListener("change", onRangeChange);
       document.getElementById("search").addEventListener("input", function (e) {
         state.query = e.target.value.trim(); renderRows();
       });
@@ -774,6 +929,10 @@
       });
 
       render();
+      loadDashboard();
+      setInterval(function () {
+        if (!state.loading && !state.error) loadDashboard(state.startDate, state.endDate, true);
+      }, 300000);
     </script>
   </body>
 </html>

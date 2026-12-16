@@ -1,0 +1,66 @@
+services:
+  dashboard:
+    build: .
+    environment:
+      GRPC_TARGET: ${GRPC_TARGET:-app:50051}
+      GRPC_API_KEY: ${GRPC_API_KEY:-}
+      GRPC_TIMEOUT_SECONDS: ${GRPC_TIMEOUT_SECONDS:-15}
+      FAROL_MAX_ROWS: ${FAROL_MAX_ROWS:-15}
+      FAROL_WINDOW_PAST_HOURS: ${FAROL_WINDOW_PAST_HOURS:-4}
+      FAROL_WINDOW_FUTURE_HOURS: ${FAROL_WINDOW_FUTURE_HOURS:-12}
+      PORT: 8080
+    ports:
+      - "${DASHBOARD_PORT:-8080}:8080"
+    networks:
+      - alocacao
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8080/api/health', timeout=3)\"",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    restart: unless-stopped
+
+  farol:
+    build: .
+    command: ["python", "-m", "gateway.notifier"]
+    environment:
+      GRPC_TARGET: ${GRPC_TARGET:-app:50051}
+      GRPC_API_KEY: ${GRPC_API_KEY:-}
+      GRPC_TIMEOUT_SECONDS: ${GRPC_TIMEOUT_SECONDS:-15}
+      FAROL_ENABLED: ${FAROL_ENABLED:-true}
+      WHATSAPP_NUMBER: ${WHATSAPP_NUMBER:-5511931664049}
+      EVOLUTION_INSTANCE: ${EVOLUTION_INSTANCE:-farol}
+      EVOLUTION_BASE_URL: ${EVOLUTION_BASE_URL:-http://evolution-api:8080}
+      EVOLUTION_API_KEY: ${EVOLUTION_API_KEY:-}
+      EVOLUTION_TIMEOUT_SECONDS: ${EVOLUTION_TIMEOUT_SECONDS:-30}
+      FAROL_INTERVAL_SECONDS: ${FAROL_INTERVAL_SECONDS:-1800}
+      FAROL_SEND_DELAY_SECONDS: ${FAROL_SEND_DELAY_SECONDS:-60}
+      FAROL_CHECK_SECONDS: ${FAROL_CHECK_SECONDS:-15}
+      FAROL_RETRY_SECONDS: ${FAROL_RETRY_SECONDS:-300}
+      FAROL_MAX_ROWS: ${FAROL_MAX_ROWS:-15}
+      FAROL_WINDOW_PAST_HOURS: ${FAROL_WINDOW_PAST_HOURS:-4}
+      FAROL_WINDOW_FUTURE_HOURS: ${FAROL_WINDOW_FUTURE_HOURS:-12}
+      FAROL_MENTION_EVERYONE: ${FAROL_MENTION_EVERYONE:-true}
+      FAROL_MENTIONED: ${FAROL_MENTIONED:-}
+      FAROL_STATE_PATH: /data/farol-state.json
+    volumes:
+      - farol_state:/data
+    networks:
+      - alocacao
+      - evolution
+    restart: unless-stopped
+
+networks:
+  alocacao:
+    external: true
+    name: ${ALOCACAO_NETWORK:-extracao-alocacao_default}
+  evolution:
+    external: true
+    name: ${EVOLUTION_NETWORK:-evolution_app_net}
+
+volumes:
+  farol_state:

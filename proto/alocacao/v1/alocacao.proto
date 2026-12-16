@@ -1,0 +1,153 @@
+syntax = "proto3";
+
+package alocacao.v1;
+
+// Consultas sobre os snapshots de alocacao (motorista/veiculo) dos servicos
+// extraidos do envios.adminml.com.
+service AlocacaoService {
+  rpc GetStatus(GetStatusRequest) returns (Status);
+  rpc ListDays(ListDaysRequest) returns (ListDaysResponse);
+  rpc ListServices(ListServicesRequest) returns (ListServicesResponse);
+  rpc GetServiceHistory(GetServiceHistoryRequest) returns (GetServiceHistoryResponse);
+}
+
+message GetStatusRequest {}
+
+message WeekResult {
+  string start_date = 1;
+  string end_date = 2;
+  int32 services_count = 3;
+  string error = 4;
+}
+
+message PollRun {
+  int64 id = 1;
+  string started_at = 2;
+  string finished_at = 3;
+  string status = 4; // running | success | partial | error
+  int32 services_count = 5;
+  string error = 6;
+  repeated WeekResult weeks = 7;
+}
+
+message WeekCoverage {
+  string start_date = 1;
+  string end_date = 2;
+  int32 day_count = 3;
+  string last_polled_at = 4;
+}
+
+message Status {
+  PollRun last_run = 1;
+  PollRun last_success = 2;
+  string next_run_at = 3;
+  int64 snapshot_count = 4;
+  repeated WeekCoverage weeks = 5;
+  string current_error = 6;
+}
+
+message ListDaysRequest {
+  string start_date = 1; // YYYY-MM-DD (opcional; vazio = todas)
+  string end_date = 2;   // YYYY-MM-DD (opcional)
+}
+
+message DaySummary {
+  string date = 1;
+  int32 services = 2;
+  int32 both_allocated = 3;
+  int32 driver_only = 4;
+  int32 vehicle_only = 5;
+  int32 none_allocated = 6;
+  int32 locked_drivers = 7;
+  int32 locked_vehicles = 8;
+  string last_polled_at = 9;
+}
+
+message ListDaysResponse {
+  repeated DaySummary days = 1;
+}
+
+message Driver {
+  int64 id = 1;
+  int32 sequence = 2;
+  string name = 3;
+  string document_type = 4;
+  string document_value = 5;
+  string status = 6;
+}
+
+message Vehicle {
+  int64 id = 1;
+  string plate = 2;
+  int32 sequence = 3;
+  string type_name = 4;
+}
+
+message RouteStep {
+  string facility = 1;
+  int32 sequence = 2;
+  string eta = 3;          // HH:MM (horario local -03:00 na data do servico)
+  string etd = 4;          // HH:MM
+  string transit_time = 5; // HH:MM
+}
+
+message Service {
+  string service_date = 1;
+  int64 service_id = 2;
+  string travel_id = 3;
+  string service_name = 4;
+  string carrier_name = 5;
+  string facility = 6;
+  string vehicle_type = 7;
+  bool driver_allocated = 8;
+  bool vehicle_allocated = 9;
+  repeated Driver drivers = 10;
+  repeated Vehicle vehicles = 11;
+  string status = 12;
+  string travel_status = 13;
+  bool locked = 14;
+  bool locked_driver = 15;
+  string locked_driver_reason = 16;
+  bool locked_vehicle = 17;
+  string locked_vehicle_reason = 18;
+  string polled_at = 19;
+  repeated RouteStep steps = 20;
+  double transit_time_hours = 21;
+  string eta_collection = 22; // ISO 8601 da coleta na origem (etapa 1 do roteiro)
+  int32 recommended_drivers = 23;
+}
+
+message ListServicesRequest {
+  string date = 1;       // YYYY-MM-DD; se vazio usa start_date/end_date
+  string start_date = 2;
+  string end_date = 3;
+  string carrier = 4;    // contem (case-insensitive)
+  string facility = 5;
+  optional bool driver_allocated = 6;
+  optional bool vehicle_allocated = 7;
+  optional bool locked = 8;
+  int32 page_size = 9;   // padrao 100, max 1000
+  string page_token = 10;
+}
+
+message ListServicesResponse {
+  repeated Service services = 1;
+  string next_page_token = 2;
+  int32 total = 3;
+}
+
+message GetServiceHistoryRequest {
+  string travel_id = 1; // informe travel_id ou service_id
+  int64 service_id = 2;
+  string date = 3;      // opcional
+  string start_date = 4; // opcional
+  string end_date = 5;   // opcional
+  int32 page_size = 6;
+  string page_token = 7;
+}
+
+message GetServiceHistoryResponse {
+  repeated Service snapshots = 1;
+  string next_page_token = 2;
+  int32 total = 3;
+}
