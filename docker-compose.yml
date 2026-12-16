@@ -1,6 +1,52 @@
 services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-alocacao}
+      POSTGRES_USER: ${POSTGRES_USER:-alocacao}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-alocacao}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+
+  app:
+    build:
+      context: .
+      target: app
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-alocacao}:${POSTGRES_PASSWORD:-alocacao}@postgres:5432/${POSTGRES_DB:-alocacao}
+      ENVIOS_USER: ${ENVIOS_USER}
+      ENVIOS_PASSWORD: ${ENVIOS_PASSWORD}
+      ENVIOS_TOTP_SECRET: ${ENVIOS_TOTP_SECRET}
+      POLL_INTERVAL_SECONDS: ${POLL_INTERVAL_SECONDS:-900}
+      GRPC_PORT: 50051
+      GRPC_API_KEY: ${GRPC_API_KEY:-}
+      RETENTION_DAYS: ${RETENTION_DAYS:-0}
+    ports:
+      - "${GRPC_PORT:-50051}:50051"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "python -c \"import grpc; from grpc_health.v1 import health_pb2, health_pb2_grpc; ch=grpc.insecure_channel('localhost:50051'); r=health_pb2_grpc.HealthStub(ch).Check(health_pb2.HealthCheckRequest(), timeout=3); raise SystemExit(0 if r.status==health_pb2.HealthCheckResponse.SERVING else 1)\"",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    restart: unless-stopped
+
   dashboard:
-    build: .
+    build:
+      context: .
+      target: gateway
     environment:
       GRPC_TARGET: ${GRPC_TARGET:-app:50051}
       GRPC_API_KEY: ${GRPC_API_KEY:-}
@@ -11,8 +57,9 @@ services:
       PORT: 8080
     ports:
       - "${DASHBOARD_PORT:-8080}:8080"
-    networks:
-      - alocacao
+    depends_on:
+      app:
+        condition: service_healthy
     healthcheck:
       test:
         [
@@ -25,7 +72,9 @@ services:
     restart: unless-stopped
 
   farol:
-    build: .
+    build:
+      context: .
+      target: gateway
     command: ["python", "-m", "gateway.notifier"]
     environment:
       GRPC_TARGET: ${GRPC_TARGET:-app:50051}
@@ -50,17 +99,21 @@ services:
     volumes:
       - farol_state:/data
     networks:
-      - alocacao
+      - default
       - evolution
+    depends_on:
+      app:
+        condition: service_healthy
     restart: unless-stopped
 
 networks:
-  alocacao:
-    external: true
-    name: ${ALOCACAO_NETWORK:-extracao-alocacao_default}
+  default:
   evolution:
     external: true
     name: ${EVOLUTION_NETWORK:-evolution_app_net}
 
 volumes:
+  pgdata:
+    name: extracao-alocacao_pgdata
   farol_state:
+    name: dash-alocacoes_farol_state
