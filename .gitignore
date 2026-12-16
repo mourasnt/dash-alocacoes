@@ -2,5 +2,9 @@
 __pycache__/
 *.pyc
 .pytest_cache/
-alocacao/v1/
+alocacao/v1/*_pb2.py
+alocacao/v1/*_pb2_grpc.py
+alocacao/v1/*_pb2.pyi
+alocacao/v1/*_pb2_grpc.pyi
+output/
 farol-qrcode.png

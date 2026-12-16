@@ -1,7 +1,10 @@
 .git
 .env
-alocacao
+alocacao/v1
 tests
+docs
+output
 __pycache__
 *.pyc
 .pytest_cache
+farol-qrcode.png
